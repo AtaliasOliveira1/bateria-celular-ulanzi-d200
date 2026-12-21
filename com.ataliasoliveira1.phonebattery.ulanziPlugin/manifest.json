@@ -1,0 +1,30 @@
+{
+  "UUID": "com.ataliasoliveira1.phonebattery",
+  "Name": "Bateria do Celular",
+  "Version": "1.0.0",
+  "Author": "Atalias Lô-Amí",
+  "Description": "Mostre a bateria do seu celular Android no Ulanzi Deck (nível, carregando, sem sinal). Os dados chegam pelo MacroDroid.",
+  "Category": "Utilities",
+  "Icon": "icon.png",
+  "CodePath": "plugin/app.html",
+  "Type": "JavaScript",
+  "SupportedInMultiActions": false,
+  "Actions": [
+    {
+      "Name": "Bateria do Celular",
+      "UUID": "com.ataliasoliveira1.phonebattery.battery",
+      "Icon": "icons/battery.png",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "icons/battery.png" }],
+      "Tooltip": "Nível de bateria do celular (via MacroDroid). Aperte o botão para reconectar.",
+      "SupportedInMultiActions": false,
+      "DisableAutomaticStates": true,
+      "PropertyInspectorPath": "pi/index.html"
+    }
+  ],
+  "OS": [
+    { "Platform": "mac", "MinVersion": "10.15" },
+    { "Platform": "windows", "MinVersion": "10" }
+  ],
+  "Software": { "MinVersion": "3.0.11" }
+}

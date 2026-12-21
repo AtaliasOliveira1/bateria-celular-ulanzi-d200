@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Bateria do Celular - Configuração</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: #1e1f22; color: #e5e7eb; }
+    .uspi-wrapper { padding: 14px; }
+    h4 { margin: 0 0 12px; font-size: 14px; letter-spacing: .5px; color: #34d399; text-transform: uppercase; }
+    .campo { margin-bottom: 14px; }
+    label.titulo { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: #cbd5e1; }
+    input[type="text"], input[type="number"] {
+      width: 100%; padding: 8px 10px; font-size: 13px; color: #f8fafc;
+      background: #0f172a; border: 1px solid #334155; border-radius: 8px; outline: none;
+    }
+    input:focus { border-color: #34d399; }
+    .dica { margin-top: 5px; font-size: 11px; line-height: 1.4; color: #94a3b8; }
+    .salvo { height: 16px; font-size: 11px; color: #34d399; }
+    .linhaBotao { display: flex; gap: 8px; margin-top: 6px; align-items: center; }
+    button {
+      padding: 5px 12px; font-size: 12px; color: #f8fafc; background: #047857;
+      border: 0; border-radius: 6px; cursor: pointer;
+    }
+    button:hover { background: #059669; }
+    pre {
+      margin: 0; padding: 10px; font-family: Consolas, Menlo, monospace; font-size: 11px; line-height: 1.5;
+      color: #cbd5e1; background: #0f172a; border: 1px solid #334155; border-radius: 8px; white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="uspi-wrapper">
+    <h4>Bateria do Celular</h4>
+
+    <form id="property-inspector" onsubmit="return false;">
+      <div class="campo">
+        <label class="titulo" for="topico">Tópico do ntfy (obrigatório)</label>
+        <input id="topico" name="topico" type="text" autocomplete="off" spellcheck="false"
+               placeholder="Ex.: bateria-meucelular-x7k2q9" />
+        <div class="linhaBotao">
+          <button type="button" id="btnGerar">Gerar tópico aleatório</button>
+        </div>
+        <div class="dica">
+          É o "endereço da caixa de correio" onde o celular deixa a bateria e o plugin vai buscar.
+          Use o <b>mesmo texto</b> no MacroDroid. Qualquer pessoa que souber esse nome consegue ler
+          e escrever nele, então escolha algo difícil de adivinhar (o botão acima já faz isso).
+        </div>
+      </div>
+
+      <div class="campo">
+        <label class="titulo" for="nome">Nome no topo do botão (opcional)</label>
+        <input id="nome" name="nome" type="text" autocomplete="off" placeholder="Ex.: MOTO G" />
+      </div>
+
+      <div class="campo">
+        <label class="titulo" for="semSinalMin">Avisar "SEM SINAL" após (minutos)</label>
+        <input id="semSinalMin" name="semSinalMin" type="number" min="1" max="1440" placeholder="45" />
+        <div class="dica">
+          Se o celular ficar esse tempo sem mandar nada (desligado, sem internet...), o botão
+          fica cinza. Deve ser maior que o intervalo do MacroDroid (sugestão: 15 min → use 45).
+        </div>
+      </div>
+
+      <div class="campo">
+        <label class="titulo" for="servidor">Servidor ntfy (opcional)</label>
+        <input id="servidor" name="servidor" type="text" autocomplete="off" spellcheck="false"
+               placeholder="ntfy.sh" />
+        <div class="dica">Deixe vazio para usar o gratuito (ntfy.sh). Só mude se você tiver o seu próprio servidor.</div>
+      </div>
+
+      <div class="salvo" id="salvo"></div>
+    </form>
+
+    <div class="campo">
+      <label class="titulo">Status</label>
+      <pre id="status">Aguardando o plugin responder...</pre>
+      <div class="linhaBotao">
+        <button type="button" id="btnAtualizar">Atualizar</button>
+      </div>
+      <div class="dica">Dica: apertar o botão no deck também força uma reconexão.</div>
+    </div>
+  </div>
+
+  <script src="../libs/js/constants.js"></script>
+  <script src="../libs/js/eventEmitter.js"></script>
+  <script src="../libs/js/utils.js"></script>
+  <script src="../libs/js/ulanziApi.js"></script>
+  <script>
+    // Esta página aparece na configuração do botão dentro do Ulanzi Studio.
+    // Tudo que você digitar aqui é salvo pelo Studio e enviado ao plugin (app.js).
+    const form = document.querySelector('#property-inspector');
+    const aviso = document.querySelector('#salvo');
+    let timerAviso = null;
+
+    $UD.connect('com.ataliasoliveira1.phonebattery.battery');
+
+    // Quando o botão abre, preenche o formulário com o que já foi salvo
+    $UD.onAdd((jsn) => { if (jsn.param) Utils.setFormValue(jsn.param, form); });
+    $UD.onParamFromApp((jsn) => { if (jsn.param) Utils.setFormValue(jsn.param, form); });
+
+    // Quando você digita, salva automaticamente (esperando 400ms de pausa)
+    const salvar = Utils.debounce(() => {
+      $UD.sendParamFromPlugin(Utils.getFormValue(form));
+      aviso.textContent = 'Salvo ✓';
+      clearTimeout(timerAviso);
+      timerAviso = setTimeout(() => { aviso.textContent = ''; }, 1500);
+    }, 400);
+    form.addEventListener('input', salvar);
+    form.addEventListener('change', salvar);
+
+    // Gera um tópico difícil de adivinhar: "bateria-" + 12 letras/números aleatórios
+    document.querySelector('#btnGerar').addEventListener('click', () => {
+      const letras = 'abcdefghijkmnpqrstuvwxyz23456789';
+      const sorteio = new Uint32Array(12);
+      crypto.getRandomValues(sorteio);
+      let nome = 'bateria-';
+      sorteio.forEach((n) => { nome += letras[n % letras.length]; });
+      const campo = document.querySelector('#topico');
+      campo.value = nome;
+      campo.dispatchEvent(new Event('input', { bubbles: true })); // dispara o salvamento
+    });
+
+    // ----- Status: o plugin responde com o que está acontecendo -----
+    const caixa = document.querySelector('#status');
+    function pedirStatus() {
+      try { $UD.sendToPlugin({ pedir: 'status' }); } catch (e) { /* ignora */ }
+    }
+    $UD.onSendToPropertyInspector((jsn) => {
+      const s = jsn.payload && jsn.payload.status;
+      if (!s) return;
+      caixa.textContent =
+        'Conectado ao servidor: ' + (s.conectado ? 'sim' : 'não') + '\n' +
+        'Bateria: ' + (s.nivel === null ? '(sem dados)' : s.nivel + '%') + '\n' +
+        'Carregando: ' + (s.carregando ? 'sim' : 'não') + '\n' +
+        'Última mensagem: ' + s.ultimaMensagem + '\n' +
+        'Endereço: ' + s.endereco + (s.erro ? '\nErro: ' + s.erro : '');
+    });
+    document.querySelector('#btnAtualizar').addEventListener('click', pedirStatus);
+    $UD.onConnected(() => { pedirStatus(); });
+    setInterval(pedirStatus, 2000); // atualiza sozinho enquanto a tela está aberta
+  </script>
+</body>
+</html>
