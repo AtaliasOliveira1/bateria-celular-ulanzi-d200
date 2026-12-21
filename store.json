@@ -1,0 +1,18 @@
+{
+  "cover": "resources/cover.png",
+  "screenshots": [
+    "resources/cover.png"
+  ],
+  "longDescription": "Acompanhe o status da bateria do seu android.\n\nTutorial de como configurar no macrodroid: https://github.com/AtaliasOliveira1/bateria-celular-ulanzi-d200",
+  "deviceTypes": [
+    "deck"
+  ],
+  "tags": [
+    "Macrodroid",
+    "Android",
+    "Utilidade",
+    "Português BR",
+    "app",
+    "realtime"
+  ]
+}
